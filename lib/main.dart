@@ -1,5 +1,5 @@
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'validators.dart';
 
 void main() {
@@ -17,6 +17,11 @@ class HotelReservationApp extends StatelessWidget {
       theme: ThemeData(
         colorSchemeSeed: Colors.teal,
         useMaterial3: true,
+        scaffoldBackgroundColor: const Color(0xFFF5F7F8),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.teal,
+          foregroundColor: Colors.white,
+        ),
       ),
       home: const ReservationPage(),
     );
@@ -93,93 +98,180 @@ class _ReservationPageState extends State<ReservationPage> {
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'Guest Information',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 20),
-              TextFormField(
-                controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Full Name',
-                  border: OutlineInputBorder(),
-                ),
-                validator: validateName,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                  labelText: 'Email Address',
-                  border: OutlineInputBorder(),
-                ),
-                validator: validateEmail,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _phoneController,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'Phone Number',
-                  border: OutlineInputBorder(),
-                ),
-                validator: validatePhone,
-              ),
-              const SizedBox(height: 20),
-              OutlinedButton.icon(
-                onPressed: _selectDate,
-                icon: const Icon(Icons.calendar_today),
-                label: Text(
-                  _checkInDate == null
-                      ? 'Select Check-in Date'
-                      : 'Check-in: ${_checkInDate!.day}/${_checkInDate!.month}/${_checkInDate!.year}',
-                ),
-              ),
-              if (_dateError != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    _dateError!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 600),
+          builder: (context, value, child) {
+            return Opacity(
+              opacity: value,
+              child: child,
+            );
+          },
+          child: Card(
+            elevation: 1,
+            color: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Guest Information',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Please enter your details to continue.',
+                      style: TextStyle(
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    TextFormField(
+                      controller: _nameController,
+                      decoration: _inputDecoration(
+                        'Full Name',
+                        Icons.person_outline,
+                      ),
+                      validator: validateName,
+                    ),
+                    const SizedBox(height: 16),
+
+                    TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: _inputDecoration(
+                        'Email Address',
+                        Icons.email_outlined,
+                      ),
+                      validator: validateEmail,
+                    ),
+                    const SizedBox(height: 16),
+
+                    TextFormField(
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      decoration: _inputDecoration(
+                        'Phone Number',
+                        Icons.phone_outlined,
+                      ),
+                      validator: validatePhone,
+                    ),
+                    const SizedBox(height: 20),
+
+                    OutlinedButton.icon(
+                      onPressed: _selectDate,
+                      icon: const Icon(Icons.calendar_today),
+                      label: Text(
+                        _checkInDate == null
+                            ? 'Select Check-in Date'
+                            : 'Check-in: ${_checkInDate!.day}/${_checkInDate!.month}/${_checkInDate!.year}',
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 16,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+
+                    if (_dateError != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          _dateError!,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ),
+
+                    const SizedBox(height: 12),
+
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'I accept the hotel policy',
+                      ),
+                      value: _acceptedPolicy,
+                      onChanged: (value) {
+                        setState(() {
+                          _acceptedPolicy = value ?? false;
+                          _policyError = null;
+                        });
+                      },
+                      controlAffinity: ListTileControlAffinity.leading,
+                      activeColor: Colors.teal,
+                    ),
+
+                    if (_policyError != null)
+                      Text(
+                        _policyError!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+
+                    const SizedBox(height: 20),
+
+                    FilledButton.icon(
+                      onPressed: _submitReservation,
+                      icon: const Icon(Icons.arrow_forward),
+                      label: const Text('Continue'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.teal,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 16,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              const SizedBox(height: 12),
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('I accept the hotel policy'),
-                value: _acceptedPolicy,
-                onChanged: (value) {
-                  setState(() {
-                    _acceptedPolicy = value ?? false;
-                    _policyError = null;
-                  });
-                },
               ),
-              if (_policyError != null)
-                Text(
-                  _policyError!,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                ),
-              const SizedBox(height: 20),
-              FilledButton(
-                onPressed: _submitReservation,
-                child: const Text('Continue'),
-              ),
-            ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _inputDecoration(
+    String label,
+    IconData icon,
+  ) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, color: Colors.teal),
+      filled: true,
+      fillColor: const Color(0xFFF5F7F8),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(
+          color: Colors.teal,
+          width: 1.5,
         ),
       ),
     );
@@ -198,12 +290,14 @@ class RoomType {
     required this.type,
     required this.icon,
     required this.description,
+    required this.price,
     this.isExpanded = false,
   });
 
   final String type;
   final IconData icon;
   final String description;
+  final String price;
   bool isExpanded;
 }
 
@@ -214,18 +308,21 @@ class _RoomListPageState extends State<RoomListPage> {
       icon: Icons.bed,
       description:
           'Two guests, one double bed, city view. RM 180 per night.',
+      price: 'RM 180',
     ),
     RoomType(
       type: 'King Room',
       icon: Icons.king_bed,
       description:
           'Two guests, one king bed, sea view. RM 240 per night.',
+      price: 'RM 240',
     ),
     RoomType(
       type: 'Family Room',
       icon: Icons.family_restroom,
       description:
           'Four guests, two beds, living area. RM 260 per night.',
+      price: 'RM 260',
     ),
   ];
 
@@ -236,27 +333,94 @@ class _RoomListPageState extends State<RoomListPage> {
         title: const Text('Available Rooms'),
       ),
       body: SingleChildScrollView(
-        child: ExpansionPanelList(
-          expansionCallback: (index, isExpanded) {
-            setState(() {
-              _rooms[index].isExpanded = isExpanded;
-            });
-          },
-          children: _rooms.map((room) {
-            return ExpansionPanel(
-              canTapOnHeader: true,
-              isExpanded: room.isExpanded,
-              headerBuilder: (context, isExpanded) {
-                return ListTile(
-                  leading: Icon(room.icon),
-                  title: Text(room.type),
-                );
-              },
-              body: ListTile(
-                title: Text(room.description),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Choose Your Room',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
               ),
-            );
-          }).toList(),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Explore our available accommodation.',
+              style: TextStyle(
+                color: Colors.grey.shade600,
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            ExpansionPanelList(
+              elevation: 1,
+              expandedHeaderPadding: const EdgeInsets.symmetric(
+                vertical: 4,
+              ),
+              expansionCallback: (index, isExpanded) {
+                setState(() {
+                  _rooms[index].isExpanded = isExpanded;
+                });
+              },
+              children: _rooms.map((room) {
+                return ExpansionPanel(
+                  canTapOnHeader: true,
+                  isExpanded: room.isExpanded,
+                  backgroundColor: Colors.white,
+                  headerBuilder: (context, isExpanded) {
+                    return ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: Colors.teal.shade50,
+                        child: Icon(
+                          room.icon,
+                          color: Colors.teal,
+                        ),
+                      ),
+                      title: Text(
+                        room.type,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '${room.price} per night',
+                        style: const TextStyle(
+                          color: Colors.teal,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    );
+                  },
+                  body: AnimatedSize(
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeInOut,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        16,
+                        0,
+                        16,
+                        16,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.info_outline,
+                            color: Colors.teal,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(room.description),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
         ),
       ),
     );
