@@ -89,6 +89,31 @@ class _GeminiPageState extends State<GeminiPage> {
                 border: OutlineInputBorder(),
               ),
             ),
+            const SizedBox(height: 12),
+            const Text(
+              'Try asking:',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children:
+                  [
+                    'What facilities should I look for in a hotel?',
+                    'What should I consider before booking?',
+                    'How do I choose a suitable hotel?',
+                  ].map((question) {
+                    return ActionChip(
+                      label: Text(question),
+                      onPressed: () {
+                        setState(() {
+                          _questionController.text = question;
+                        });
+                      },
+                    );
+                  }).toList(),
+            ),
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _isLoading ? null : _askGemini,
