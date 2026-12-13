@@ -1,8 +1,24 @@
-
 import 'package:material_ui/material_ui.dart';
-import 'validators.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 
-void main() {
+import 'map_page.dart';
+import 'gemini_page.dart';
+import 'auth_page.dart';
+import 'firebase_options.dart';
+import 'validators.dart';
+import 'services/firestore_service.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  await FirebaseAppCheck.instance.activate(
+    providerAndroid: const AndroidDebugProvider(),
+  );
+
   runApp(const HotelReservationApp());
 }
 
@@ -23,7 +39,31 @@ class HotelReservationApp extends StatelessWidget {
           foregroundColor: Colors.white,
         ),
       ),
-      home: const ReservationPage(),
+      home: const AuthGate(),
+    );
+  }
+}
+
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        if (snapshot.hasData) {
+          return const ReservationPage();
+        }
+
+        return const AuthPage();
+      },
     );
   }
 }
@@ -70,13 +110,16 @@ class _ReservationPageState extends State<ReservationPage> {
       _policyError = validateAgreement(_acceptedPolicy);
     });
 
-    if (isFormValid &&
-        _dateError == null &&
-        _policyError == null) {
+    if (isFormValid && _dateError == null && _policyError == null) {
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => const RoomListPage(),
+          builder: (_) => RoomListPage(
+            guestName: _nameController.text.trim(),
+            email: _emailController.text.trim(),
+            phone: _phoneController.text.trim(),
+            checkInDate: _checkInDate!,
+          ),
         ),
       );
     }
@@ -95,6 +138,35 @@ class _ReservationPageState extends State<ReservationPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Hotel Reservation'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.map),
+            tooltip: 'Hotel Map',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const MapPage()),
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.auto_awesome),
+            tooltip: 'Gemini AI Assistant',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const GeminiPage()),
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Sign Out',
+            onPressed: () async {
+              await FirebaseAuth.instance.signOut();
+            },
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -102,10 +174,7 @@ class _ReservationPageState extends State<ReservationPage> {
           tween: Tween(begin: 0, end: 1),
           duration: const Duration(milliseconds: 600),
           builder: (context, value, child) {
-            return Opacity(
-              opacity: value,
-              child: child,
-            );
+            return Opacity(opacity: value, child: child);
           },
           child: Card(
             elevation: 1,
@@ -130,14 +199,13 @@ class _ReservationPageState extends State<ReservationPage> {
                     const SizedBox(height: 6),
                     Text(
                       'Please enter your details to continue.',
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
-                      ),
+                      style: TextStyle(color: Colors.grey.shade600),
                     ),
                     const SizedBox(height: 24),
 
                     TextFormField(
                       controller: _nameController,
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
                       decoration: _inputDecoration(
                         'Full Name',
                         Icons.person_outline,
@@ -177,9 +245,7 @@ class _ReservationPageState extends State<ReservationPage> {
                             : 'Check-in: ${_checkInDate!.day}/${_checkInDate!.month}/${_checkInDate!.year}',
                       ),
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 16,
-                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -201,9 +267,7 @@ class _ReservationPageState extends State<ReservationPage> {
 
                     CheckboxListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text(
-                        'I accept the hotel policy',
-                      ),
+                      title: const Text('I accept the hotel policy'),
                       value: _acceptedPolicy,
                       onChanged: (value) {
                         setState(() {
@@ -232,9 +296,7 @@ class _ReservationPageState extends State<ReservationPage> {
                       style: FilledButton.styleFrom(
                         backgroundColor: Colors.teal,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 16,
-                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -250,10 +312,7 @@ class _ReservationPageState extends State<ReservationPage> {
     );
   }
 
-  InputDecoration _inputDecoration(
-    String label,
-    IconData icon,
-  ) {
+  InputDecoration _inputDecoration(String label, IconData icon) {
     return InputDecoration(
       labelText: label,
       prefixIcon: Icon(icon, color: Colors.teal),
@@ -269,17 +328,27 @@ class _ReservationPageState extends State<ReservationPage> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: Colors.teal,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: Colors.teal, width: 1.5),
       ),
     );
   }
 }
 
+// ROOM SELECTION
+
 class RoomListPage extends StatefulWidget {
-  const RoomListPage({super.key});
+  const RoomListPage({
+    super.key,
+    this.guestName,
+    this.email,
+    this.phone,
+    this.checkInDate,
+  });
+
+  final String? guestName;
+  final String? email;
+  final String? phone;
+  final DateTime? checkInDate;
 
   @override
   State<RoomListPage> createState() => _RoomListPageState();
@@ -306,32 +375,63 @@ class _RoomListPageState extends State<RoomListPage> {
     RoomType(
       type: 'Double Room',
       icon: Icons.bed,
-      description:
-          'Two guests, one double bed, city view. RM 180 per night.',
+      description: 'Two guests, one double bed, city view. RM 180 per night.',
       price: 'RM 180',
     ),
     RoomType(
       type: 'King Room',
       icon: Icons.king_bed,
-      description:
-          'Two guests, one king bed, sea view. RM 240 per night.',
+      description: 'Two guests, one king bed, sea view. RM 240 per night.',
       price: 'RM 240',
     ),
     RoomType(
       type: 'Family Room',
       icon: Icons.family_restroom,
-      description:
-          'Four guests, two beds, living area. RM 260 per night.',
+      description: 'Four guests, two beds, living area. RM 260 per night.',
       price: 'RM 260',
     ),
   ];
 
+  Future<void> _bookRoom(RoomType room) async {
+    if (widget.guestName == null ||
+        widget.email == null ||
+        widget.phone == null ||
+        widget.checkInDate == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Guest information is missing.')),
+      );
+      return;
+    }
+
+    try {
+      final price = int.parse(room.price.replaceAll(RegExp(r'[^0-9]'), ''));
+
+      await FirestoreService().createReservation(
+        guestName: widget.guestName!,
+        email: widget.email!,
+        phone: widget.phone!,
+        checkInDate: widget.checkInDate!,
+        roomType: room.type,
+        pricePerNight: price,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${room.type} reserved successfully!')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Reservation failed: $e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Available Rooms'),
-      ),
+      appBar: AppBar(title: const Text('Available Rooms')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -339,25 +439,18 @@ class _RoomListPageState extends State<RoomListPage> {
           children: [
             const Text(
               'Choose Your Room',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             Text(
               'Explore our available accommodation.',
-              style: TextStyle(
-                color: Colors.grey.shade600,
-              ),
+              style: TextStyle(color: Colors.grey.shade600),
             ),
             const SizedBox(height: 20),
 
             ExpansionPanelList(
               elevation: 1,
-              expandedHeaderPadding: const EdgeInsets.symmetric(
-                vertical: 4,
-              ),
+              expandedHeaderPadding: const EdgeInsets.symmetric(vertical: 4),
               expansionCallback: (index, isExpanded) {
                 setState(() {
                   _rooms[index].isExpanded = isExpanded;
@@ -372,16 +465,11 @@ class _RoomListPageState extends State<RoomListPage> {
                     return ListTile(
                       leading: CircleAvatar(
                         backgroundColor: Colors.teal.shade50,
-                        child: Icon(
-                          room.icon,
-                          color: Colors.teal,
-                        ),
+                        child: Icon(room.icon, color: Colors.teal),
                       ),
                       title: Text(
                         room.type,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       subtitle: Text(
                         '${room.price} per night',
@@ -396,22 +484,30 @@ class _RoomListPageState extends State<RoomListPage> {
                     duration: const Duration(milliseconds: 300),
                     curve: Curves.easeInOut,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        16,
-                        0,
-                        16,
-                        16,
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Icon(
-                            Icons.info_outline,
-                            color: Colors.teal,
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.info_outline,
+                                color: Colors.teal,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(child: Text(room.description)),
+                            ],
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(room.description),
+                          const SizedBox(height: 16),
+                          FilledButton.icon(
+                            onPressed: () => _bookRoom(room),
+                            icon: const Icon(Icons.hotel),
+                            label: const Text('Book This Room'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.teal,
+                              foregroundColor: Colors.white,
+                            ),
                           ),
                         ],
                       ),

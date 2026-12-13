@@ -1,11 +1,10 @@
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hotel_reservation_app/main.dart';
 
 void main() {
   testWidgets('reservation form displays all fields', (tester) async {
-    await tester.pumpWidget(const HotelReservationApp());
+    await tester.pumpWidget(const MaterialApp(home: ReservationPage()));
 
     expect(find.text('Guest Information'), findsOneWidget);
     expect(find.text('Full Name'), findsOneWidget);
@@ -16,7 +15,7 @@ void main() {
   });
 
   testWidgets('empty form displays validation errors', (tester) async {
-    await tester.pumpWidget(const HotelReservationApp());
+    await tester.pumpWidget(const MaterialApp(home: ReservationPage()));
 
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
@@ -29,17 +28,11 @@ void main() {
   });
 
   testWidgets('valid form navigates to room list', (tester) async {
-    await tester.pumpWidget(const HotelReservationApp());
+    await tester.pumpWidget(const MaterialApp(home: ReservationPage()));
 
     await tester.enterText(find.byType(TextFormField).at(0), 'Alex Tan');
-    await tester.enterText(
-      find.byType(TextFormField).at(1),
-      'alex@email.com',
-    );
-    await tester.enterText(
-      find.byType(TextFormField).at(2),
-      '0123456789',
-    );
+    await tester.enterText(find.byType(TextFormField).at(1), 'alex@email.com');
+    await tester.enterText(find.byType(TextFormField).at(2), '0123456789');
 
     await tester.tap(find.text('Select Check-in Date'));
     await tester.pumpAndSettle();

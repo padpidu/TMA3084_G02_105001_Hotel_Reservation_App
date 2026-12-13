@@ -46,3 +46,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local editor settings
+.vscode/
+
+# Temporary test logs
+/auth_test_log.txt
+/gemini_test_log.txt

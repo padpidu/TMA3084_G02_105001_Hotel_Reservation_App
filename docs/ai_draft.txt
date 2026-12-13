@@ -1,0 +1,143 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:hotel_reservation_app/main.dart';
+
+Future<void> pumpReservationPage(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(800, 2000);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
+  await tester.pumpWidget(
+    const MaterialApp(home: ReservationPage()),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> enterField(
+  WidgetTester tester,
+  String label,
+  String text,
+) async {
+  await tester.enterText(
+    find.widgetWithText(TextFormField, label),
+    text,
+  );
+  await tester.pump();
+}
+
+Future<void> tapContinue(WidgetTester tester) async {
+  final button = find.text('Continue');
+  await tester.ensureVisible(button);
+  await tester.pumpAndSettle();
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+}
+
+Future<void> pickCheckInDate(WidgetTester tester) async {
+  await tester.tap(find.text('Select Check-in Date'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('OK'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets(
+    'AC1: Continue with every field empty shows name, phone, check-in date, and policy errors',
+    (tester) async {
+      await pumpReservationPage(tester);
+
+      await tapContinue(tester);
+
+      expect(find.text('Please enter your name'), findsOneWidget);
+      expect(find.text('Please enter your phone number'), findsOneWidget);
+      expect(find.text('Choose a check-in date'), findsOneWidget);
+      expect(find.text('Please accept the hotel policy'), findsOneWidget);
+
+      // The current implementation also validates email.
+      expect(find.text('Please enter your email'), findsOneWidget);
+
+      // Navigation must not happen.
+      expect(find.text('Choose Your Room'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'AC2: Phone number with fewer than 10 digits shows the digits error',
+    (tester) async {
+      await pumpReservationPage(tester);
+
+      await enterField(tester, 'Phone Number', '12345');
+      await tapContinue(tester);
+
+      expect(
+        find.text('Use 10 or 11 digits, numbers only'),
+        findsOneWidget,
+      );
+      expect(find.text('Choose Your Room'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'AC3: Name with fewer than 3 characters shows the name length error',
+    (tester) async {
+      await pumpReservationPage(tester);
+
+      await enterField(tester, 'Full Name', 'Al');
+      await tapContinue(tester);
+
+      expect(
+        find.text('Name must have at least 3 characters'),
+        findsOneWidget,
+      );
+      expect(find.text('Choose Your Room'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'AC4: Valid name, email, phone, check-in date, and policy opens Available Rooms',
+    (tester) async {
+      await pumpReservationPage(tester);
+
+      await enterField(tester, 'Full Name', 'Alice Tan');
+      await enterField(tester, 'Email Address', 'alice@example.com');
+      await enterField(tester, 'Phone Number', '0123456789');
+
+      await pickCheckInDate(tester);
+
+      final policy = find.text('I accept the hotel policy');
+      await tester.ensureVisible(policy);
+      await tester.pumpAndSettle();
+      await tester.tap(policy);
+      await tester.pumpAndSettle();
+
+      await tapContinue(tester);
+
+      expect(find.text('Available Rooms'), findsOneWidget);
+      expect(find.text('Choose Your Room'), findsOneWidget);
+    },
+  );
+
+  // NOTE: With the current source, the Form has no autovalidateMode, so an
+  // existing error stays visible until Continue is tapped again. This test
+  // follows AC5 and will fail until the form revalidates on user interaction
+  // (e.g. autovalidateMode: AutovalidateMode.onUserInteraction).
+  testWidgets(
+    'AC5: Name error disappears after the guest types a valid name',
+    (tester) async {
+      await pumpReservationPage(tester);
+
+      await tapContinue(tester);
+      expect(find.text('Please enter your name'), findsOneWidget);
+
+      await enterField(tester, 'Full Name', 'Alice Tan');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Please enter your name'), findsNothing);
+      expect(
+        find.text('Name must have at least 3 characters'),
+        findsNothing,
+      );
+    },
+  );
+}
